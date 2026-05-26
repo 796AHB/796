@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MomentumIQ — Sepak Takraw</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#040810;--surface:#0a1020;--surface2:#0f1830;--border:#1a2a4a;
+  --our:#00e5ff;--opp:#ff4444;--our-dim:rgba(0,229,255,0.12);--opp-dim:rgba(255,68,68,0.12);
+  --gold:#ffd700;--green:#00ff88;--orange:#ff8800;
+  --text:#e8f0ff;--dim:#5a7090;
+  --fh:'Orbitron',monospace;--fb:'Rajdhani',sans-serif;--fm:'IBM Plex Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 60% 40% at 20% 50%,rgba(0,100,200,0.05) 0%,transparent 70%),
+  repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(255,255,255,0.006) 40px,rgba(255,255,255,0.006) 41px),
+  repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(255,255,255,0.006) 40px,rgba(255,255,255,0.006) 41px);
+  pointer-events:none;z-index:0}
+#root{position:relative;z-index:1}
+
+/* ── MATCH SETUP MODAL ────────────────────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(2,5,15,0.92);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  width:100%;max-width:520px;overflow:hidden;
+  animation:modalIn .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+.modal-head{
+  padding:22px 24px 16px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,rgba(0,229,255,.07),transparent);
+  position:relative;
+}
+.modal-head-top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.modal-hex{
+  width:40px;height:40px;background:linear-gradient(135deg,var(--our),#0060ff);
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#000;flex-shrink:0;
+}
+.modal-title{font-family:var(--fh);font-size:15px;letter-spacing:2px}
+.modal-title span{color:var(--our)}
+.modal-sub{font-family:var(--fm);font-size:10px;color:var(--dim);letter-spacing:2px;margin-top:2px}
+.modal-body{padding:20px 24px}
+.setup-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.setup-row.one{grid-template-columns:1fr;margin-bottom:14px}
+.setup-row.three{grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--dim);text-transform:uppercase}
+.field input,.field select{
+  background:var(--surface2);border:1px solid var(--border);border-radius:5px;
+  padding:9px 12px;color:var(--text);font-family:var(--fb);font-size:14px;font-weight:600;
+  outline:none;transition:border-color .2s,box-shadow .2s;width:100%;
+}
+.field input:focus,.field select:focus{border-color:var(--our);box-shadow:0 0 0 3px rgba(0,229,255,.08)}
+.field input.opp-inp:focus{border-color:var(--opp);box-shadow:0 0 0 3px rgba(255,68,68,.08)}
+.field select{cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235a7090'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:30px;
+}
+.field select option{background:var(--surface2)}
+.vs-divider{
+  display:flex;align-items:center;gap:12px;margin:4px 0 14px;
+}
+.vs-line{flex:1;height:1px;background:var(--border)}
+.vs-badge{
+  font-family:var(--fh);font-size:12px;letter-spacing:3px;color:var(--dim);
+  border:1px solid var(--border);padding:4px 12px;border-radius:3px;
+  background:var(--surface2);white-space:nowrap;
+}
+.team-label-our{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--our)}
+.team-label-opp{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--opp)}
+.modal-foot{padding:14px 24px 20px;display:flex;gap:10px}
+.btn-start{
+  flex:1;padding:13px;border-radius:6px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#0060ff,var(--our));
+  font-family:var(--fh);font-size:12px;letter-spacing:3px;color:#000;font-weight:900;
+  transition:all .2s;
+}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,229,255,.25)}
+.btn-start:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-cancel{
+  padding:13px 20px;border-radius:6px;border:1px solid var(--border);
+  background:transparent;color:var(--dim);cursor:pointer;
+  font-family:var(--fb);font-size:13px;font-weight:600;transition:all .2s;
+}
+.btn-cancel:hover{border-color:var(--dim);color:var(--text)}
+.match-info-bar{
+  display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;
+  background:var(--surface2);border-bottom:1px solid var(--border);
+  font-family:var(--fm);font-size:9px;
+}
+.mib-tag{
+  padding:2px 8px;border-radius:2px;background:rgba(255,255,255,.04);
+  color:var(--dim);border:1px solid var(--border);letter-spacing:1px;
+}
+.mib-tag span{color:var(--text)}
+
+/* ── HEADER ───────────────────────────────────────────────────────── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;
+  background:rgba(10,16,32,0.97);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-hex{width:32px;height:32px;background:linear-gradient(135deg,var(--our),#0060ff);
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#000}
+.logo-txt{font-family:var(--fh);font-size:15px;letter-spacing:2px}
+.logo-txt span{color:var(--our)}
+.hdr-right{display:flex;align-items:center;gap:7px}
+.badge-live{background:var(--opp);color:#fff;font-family:var(--fm);font-size:9px;font-weight:700;
+  padding:3px 7px;border-radius:2px;letter-spacing:2px;animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.nav-tabs{display:flex;gap:3px}
+.ntab{padding:5px 11px;font-family:var(--fb);font-size:12px;font-weight:600;
+  background:transparent;border:1px solid var(--border);color:var(--dim);
+  cursor:pointer;border-radius:3px;transition:all .2s;letter-spacing:1px}
+.ntab.on,.ntab:hover{background:var(--our-dim);border-color:var(--our);color:var(--our)}
+.btn-new-match{
+  padding:5px 11px;font-family:var(--fm);font-size:9px;letter-spacing:1px;
+  background:rgba(0,229,255,.1);border:1px solid var(--our);color:var(--our);
+  cursor:pointer;border-radius:3px;font-weight:700;transition:all .2s;
+}
+.btn-new-match:hover{background:var(--our-dim)}
+.btn-exp{padding:5px 11px;font-family:var(--fm);font-size:9px;
+  background:var(--gold);color:#000;border:none;cursor:pointer;border-radius:3px;font-weight:700;letter-spacing:1px}
+.btn-exp:hover{background:#ffe44d}
+
+/* ── MAIN ─────────────────────────────────────────────────────────── */
+.main{padding:12px 18px;max-width:1600px;margin:0 auto}
+
+/* SCOREBOARD */
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.scoreboard::before{content:'SEPAK TAKRAW MOMENTUM CALCULATOR';position:absolute;
+  top:6px;left:50%;transform:translateX(-50%);
+  font-family:var(--fm);font-size:8px;color:var(--dim);letter-spacing:4px;white-space:nowrap}
+.team-blk{text-align:center}
+.team-name-display{font-family:var(--fh);font-size:13px;letter-spacing:2px;
+  padding:4px 8px;border-bottom:1px solid var(--border);display:inline-block;min-width:120px}
+.team-name-display.our{color:var(--our)}.team-name-display.opp{color:var(--opp)}
+.score-num{font-family:var(--fh);font-size:58px;font-weight:900;line-height:1;margin:6px 0;text-shadow:0 0 28px currentColor}
+.score-num.our{color:var(--our)}.score-num.opp{color:var(--opp)}
+.score-btns{display:flex;gap:6px;justify-content:center;margin-top:3px}
+.sbtn{width:25px;height:25px;border-radius:50%;border:1px solid;background:transparent;
+  cursor:pointer;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.sbtn.our{border-color:var(--our);color:var(--our)}.sbtn.our:hover{background:var(--our);color:#000}
+.sbtn.opp{border-color:var(--opp);color:var(--opp)}.sbtn.opp:hover{background:var(--opp);color:#fff}
+.sep{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.sep-dash{font-family:var(--fh);font-size:30px;color:var(--dim)}
+.mbar-wrap{width:128px}
+.mbar-labels{display:flex;justify-content:space-between;font-family:var(--fm);font-size:9px;margin-bottom:3px}
+.mbar-track{height:6px;background:var(--surface2);border-radius:4px;position:relative;overflow:hidden}
+.mbar-fill{position:absolute;top:0;height:100%;border-radius:4px;transition:all .5s cubic-bezier(.34,1.56,.64,1)}
+.mbar-fill.our{left:0;background:linear-gradient(90deg,#0060ff,var(--our))}
+.mbar-fill.opp{right:0;background:linear-gradient(270deg,#cc0000,var(--opp))}
+.midx-row{display:flex;justify-content:space-between;margin-top:4px}
+.midx{font-family:var(--fm);font-size:10px;font-weight:700;padding:2px 6px;border-radius:2px}
+.midx.our{background:var(--our-dim);color:var(--our)}.midx.opp{background:var(--opp-dim);color:var(--opp)}
+
+/* GRID */
+.mgrid{display:grid;grid-template-columns:310px 1fr 285px;gap:12px}
+
+/* PANEL */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.ph{padding:8px 13px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between}
+.ph-title{font-family:var(--fh);font-size:10px;letter-spacing:3px;color:var(--dim)}
+.pb{padding:9px}
+
+/* EVENT BUTTONS */
+.ev-sec{margin-bottom:11px}
+.ev-sec-lbl{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--dim);
+  margin-bottom:5px;border-left:2px solid var(--border);padding-left:6px}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ev-grid.one{grid-template-columns:1fr}
+.ev-btn{padding:7px 8px;border-radius:4px;border:1px solid;cursor:pointer;
+  font-family:var(--fb);font-size:11px;font-weight:600;
+  display:flex;justify-content:space-between;align-items:center;
+  transition:all .15s;letter-spacing:.3px}
+.ev-btn:hover{transform:translateY(-1px)}
+.ev-sc{font-family:var(--fm);font-size:10px;font-weight:700;min-width:22px;text-align:right}
+.ep{background:rgba(0,229,255,.06);border-color:rgba(0,229,255,.2);color:var(--our)}
+.ep:hover{background:rgba(0,229,255,.15);border-color:var(--our)}
+.en{background:rgba(255,120,0,.06);border-color:rgba(255,120,0,.2);color:#ff8844}
+.en:hover{background:rgba(255,120,0,.15);border-color:#ff8844}
+.op{background:rgba(255,68,68,.06);border-color:rgba(255,68,68,.2);color:var(--opp)}
+.op:hover{background:rgba(255,68,68,.15);border-color:var(--opp)}
+.og{background:rgba(0,200,100,.06);border-color:rgba(0,200,100,.2);color:var(--green)}
+.og:hover{background:rgba(0,200,100,.15);border-color:var(--green)}
+.ea{background:rgba(255,215,0,.06);border-color:rgba(255,215,0,.2);color:var(--gold)}
+.ea:hover{background:rgba(255,215,0,.15);border-color:var(--gold)}
+
+/* TEAM TOGGLE */
+.ttog{display:flex;margin-bottom:9px}
+.ttbtn{flex:1;padding:7px;border:1px solid var(--border);background:transparent;
+  cursor:pointer;font-family:var(--fb);font-size:12px;font-weight:700;letter-spacing:.8px;
+  transition:all .2s;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttbtn:first-child{border-radius:4px 0 0 4px}
+.ttbtn:last-child{border-radius:0 4px 4px 0;border-left:none}
+.ttbtn.our.on{background:var(--our-dim);border-color:var(--our);color:var(--our)}
+.ttbtn.opp.on{background:var(--opp-dim);border-color:var(--opp);color:var(--opp)}
+
+/* INNER TABS */
+.itabs{display:flex;margin-bottom:9px}
+.itab{flex:1;text-align:center;padding:5px;cursor:pointer;
+  font-family:var(--fm);font-size:9px;letter-spacing:2px;
+  border-bottom:2px solid var(--border);color:var(--dim);transition:all .2s}
+.itab.on{border-bottom-color:var(--our);color:var(--our)}
+
+/* GRAPH */
+.graph-svg{width:100%;display:block}
+.streak-row{display:flex;gap:7px;padding:8px 9px;border-top:1px solid var(--border)}
+.streak-card{flex:1;padding:6px;border-radius:4px;text-align:center;background:var(--surface2)}
+.streak-lbl{font-family:var(--fm);font-size:8px;color:var(--dim);letter-spacing:2px}
+.streak-val{font-family:var(--fh);font-size:19px;font-weight:900;margin-top:2px}
+.streak-val.our{color:var(--our)}.streak-val.opp{color:var(--opp)}
+
+/* LOG */
+.log-wrap{max-height:200px;overflow-y:auto;padding:7px}
+.log-wrap::-webkit-scrollbar{width:3px}
+.log-wrap::-webkit-scrollbar-track{background:var(--surface2)}
+.log-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.log-e{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:3px;
+  margin-bottom:2px;font-family:var(--fb);font-size:11px;
+  background:var(--surface2);border-left:2px solid;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.log-t{font-family:var(--fm);font-size:8px;color:var(--dim);min-width:36px}
+.log-team{font-weight:700;min-width:26px;font-size:10px}
+.log-ev{flex:1}
+.log-sc{font-family:var(--fm);font-size:10px;font-weight:700}
+.log-e.our{border-color:var(--our)}.log-e.opp{border-color:var(--opp)}
+.log-e.amp{border-color:var(--gold)}.log-e.neg{border-color:#ff8844}
+
+/* CONTROLS */
+.ctrl-row{display:flex;gap:6px;padding:8px 9px;border-top:1px solid var(--border)}
+.cbtn{flex:1;padding:7px;border-radius:4px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);cursor:pointer;
+  font-family:var(--fb);font-size:11px;font-weight:600;letter-spacing:.7px;transition:all .2s}
+.cbtn:hover{border-color:var(--dim)}
+.cbtn.red{color:var(--opp)}.cbtn.red:hover{border-color:var(--opp);background:var(--opp-dim)}
+.cbtn.grn{color:var(--green)}.cbtn.grn:hover{border-color:var(--green);background:rgba(0,255,136,.07)}
+
+/* PSYCH */
+.pi{padding:8px 10px;border-radius:4px;margin-bottom:7px;background:var(--surface2);border-left:3px solid}
+.pi-lbl{font-family:var(--fm);font-size:8px;letter-spacing:2px;color:var(--dim)}
+.pi-val{font-family:var(--fb);font-size:13px;font-weight:600;margin-top:3px}
+.ibar{height:5px;border-radius:3px;margin-top:5px;
+  background:linear-gradient(90deg,var(--opp),var(--orange),var(--gold),var(--green));position:relative}
+.iptr{position:absolute;top:-4px;width:11px;height:11px;border-radius:50%;
+  background:#fff;border:2px solid var(--bg);transform:translateX(-50%);
+  transition:left .5s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 6px rgba(255,255,255,.4)}
+
+/* NOTIF */
+.notif-wrap{position:fixed;top:60px;right:18px;z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.notif{padding:9px 13px;border-radius:4px;border-left:3px solid;background:var(--surface);
+  font-family:var(--fb);font-size:12px;box-shadow:0 4px 20px rgba(0,0,0,.5);
+  animation:nIn .3s ease;min-width:220px}
+@keyframes nIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+/* HISTORY */
+.match-card{padding:10px 12px;background:var(--surface2);border-radius:5px;
+  border:1px solid var(--border);margin-bottom:7px;transition:all .2s}
+.match-card:hover{border-color:var(--our);background:var(--our-dim)}
+.mc-head{display:flex;justify-content:space-between;align-items:flex-start}
+.mc-title{font-family:var(--fb);font-size:13px;font-weight:700}
+.mc-meta{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:2px;line-height:1.5}
+.mc-score{font-family:var(--fh);font-size:18px;color:var(--our);text-align:right}
+.mc-tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.mc-tag{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:2px}
+
+/* REPORT */
+.rep-sec{padding:14px}
+.rep-title{font-family:var(--fh);font-size:12px;letter-spacing:3px;margin-bottom:14px;color:var(--our)}
+.rep-blk{background:var(--surface2);border-radius:6px;padding:12px;margin-bottom:10px}
+.rep-blk h4{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--dim);margin-bottom:7px}
+.rep-stat{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.rep-stat:last-child{border-bottom:none}
+.rep-stat span:first-child{color:var(--dim)}
+.rep-interp{font-size:13px;line-height:1.6;color:var(--text)}
+
+/* EMPTY */
+.empty{text-align:center;padding:20px;color:var(--dim);font-family:var(--fm);font-size:10px;letter-spacing:2px}
+
+@media(max-width:1080px){.mgrid{grid-template-columns:290px 1fr}}
+@media(max-width:720px){
+  .mgrid{grid-template-columns:1fr}
+  .setup-row{grid-template-columns:1fr}
+  .setup-row.three{grid-template-columns:1fr 1fr}
+  .scoreboard{grid-template-columns:1fr auto 1fr}
+  .score-num{font-size:40px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo}=React;
+
+const SK='momentumiq_v4';
+/* Data is saved to browser localStorage under the key "momentumiq_v4".
+   View it in DevTools → Application → Local Storage. */
+function load(){
+  try{
+    const raw=localStorage.getItem(SK);
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){
+    console.error('[MomentumIQ] load failed:',e);
+    return null;
+  }
+}
+function save(s){
+  try{
+    localStorage.setItem(SK,JSON.stringify(s));
+  }catch(e){
+    console.error('[MomentumIQ] save failed:',e);
+  }
+}
+/* Console helper — run __dumpData() in DevTools to see what's saved */
+window.__dumpData=()=>{const d=load();console.log('[MomentumIQ] '+SK+':',d);return d;};
+
+/* ── MATCH SETUP MODAL ─────────────────────────────────────────────── */
+const CATEGORIES=['Friendly','Liga','Kejohanan Negeri','Kejohanan Kebangsaan','Antarabangsa','Sukan SEA','Piala Dunia','Lain-lain'];
+const VENUES=['Home','Away','Neutral'];
+const FORMATS=['Regu (3v3)','Double (2v2)','Single (1v1)'];
+
+function SetupModal({onStart,onCancel,showCancel,defaults}){
+  const [ourTeam,setOurTeam]=useState(defaults?.ourTeam||'');
+  const [oppTeam,setOppTeam]=useState(defaults?.oppTeam||'');
+  const [venue,setVenue]=useState(defaults?.venue||'Neutral');
+  const [category,setCategory]=useState(defaults?.category||'Liga');
+  const [setNum,setSetNum]=useState(defaults?.setNum||'1');
+  const [format,setFormat]=useState(defaults?.format||'Regu (3v3)');
+  const [notes,setNotes]=useState('');
+  const ourRef=useRef(null);
+  useEffect(()=>{if(ourRef.current)ourRef.current.focus()},[]);
+  const valid=ourTeam.trim().length>0&&oppTeam.trim().length>0;
+  function submit(){
+    if(!valid) return;
+    onStart({ourTeam:ourTeam.trim(),oppTeam:oppTeam.trim(),venue,category,setNum,format,notes,date:new Date().toLocaleString('en-MY')});
+  }
+  function handleKey(e){if(e.key==='Enter'&&valid) submit()}
+  return(
+    <div className="modal-overlay">
+      <div className="modal">
+        <div className="modal-head">
+          <div className="modal-head-top">
+            <div className="modal-hex">M</div>
+            <div>
+              <div className="modal-title">MOMENTUM<span>IQ</span></div>
+              <div className="modal-sub">MATCH SETUP — SEPAK TAKRAW</div>
+            </div>
+          </div>
+        </div>
+        <div className="modal-body">
+
+          {/* OUR TEAM */}
+          <div className="setup-row.one" style={{marginBottom:6}}>
+            <div className="field">
+              <label className="team-label-our">▶ OUR TEAM NAME</label>
+              <input ref={ourRef} value={ourTeam} onChange={e=>setOurTeam(e.target.value)}
+                onKeyDown={handleKey} placeholder="e.g. Malaysia, SUKMA Selangor…" maxLength={30}/>
+            </div>
+          </div>
+
+          <div className="vs-divider">
+            <div className="vs-line"/><div className="vs-badge">VS</div><div className="vs-line"/>
+          </div>
+
+          {/* OPPONENT */}
+          <div style={{marginBottom:16}}>
+            <div className="field">
+              <label className="team-label-opp">▶ OPPONENT TEAM NAME</label>
+              <input className="opp-inp" value={oppTeam} onChange={e=>setOppTeam(e.target.value)}
+                onKeyDown={handleKey} placeholder="e.g. Thailand, SUKMA Kelantan…" maxLength={30}/>
+            </div>
+          </div>
+
+          {/* ROW 2 */}
+          <div className="setup-row" style={{gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:12,display:'grid'}}>
+            <div className="field">
+              <label>Category / Competition</label>
+              <select value={category} onChange={e=>setCategory(e.target.value)}>
+                {CATEGORIES.map(c=><option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label>Venue</label>
+              <select value={venue} onChange={e=>setVenue(e.target.value)}>
+                {VENUES.map(v=><option key={v}>{v}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* ROW 3 */}
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:12}}>
+            <div className="field">
+              <label>Format</label>
+              <select value={format} onChange={e=>setFormat(e.target.value)}>
+                {FORMATS.map(f=><option key={f}>{f}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label>Set Number</label>
+              <select value={setNum} onChange={e=>setSetNum(e.target.value)}>
+                {['1','2','3'].map(n=><option key={n}>Set {n}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div className="field" style={{marginBottom:4}}>
+            <label>Match Notes (optional)</label>
+            <input value={notes} onChange={e=>setNotes(e.target.value)}
+              placeholder="e.g. Final, crucial match, rainy condition…" maxLength={60}/>
+          </div>
+
+        </div>
+        <div className="modal-foot">
+          {showCancel && <button className="btn-cancel" onClick={onCancel}>CANCEL</button>}
+          <button className="btn-start" onClick={submit} disabled={!valid}>
+            START MATCH ▶
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── EVENTS DATA ───────────────────────────────────────────────────── */
+const OUR_POS=[
+  {id:'rally',label:'Menang Rally',score:1},{id:'ace',label:'Serve Ace',score:2},
+  {id:'spike',label:'Spike In',score:2},{id:'block',label:'Block Point',score:3},
+  {id:'challenge',label:'Menang Challenge',score:2},{id:'surprise',label:'Surprise Play',score:3},
+  {id:'long_rally',label:'Long Rally Won',score:2},{id:'def_save',label:'Defensive Save+Pt',score:2},
+  {id:'crowd',label:'Crowd Momentum',score:1},{id:'celeb',label:'Big Celebration',score:1},
+  {id:'risk',label:'Successful Risk',score:2},
+];
+const OUR_NEG=[
+  {id:'sfault',label:'Service Fault',score:-2},{id:'emiss',label:'Easy Mistake',score:-2},
+  {id:'cerr',label:'Consecutive Error',score:-3},{id:'comm',label:'Comm Breakdown',score:-2},
+  {id:'fchall',label:'Failed Challenge',score:-1},{id:'gblocked',label:'Got Blocked',score:-2},
+];
+const OPP_ERR=[
+  {id:'ofault',label:'Opp Service Fault',score:2,oppErr:true},
+  {id:'omistake',label:'Opp Easy Mistake',score:2,oppErr:true},
+  {id:'oblocked',label:'Opp Got Blocked',score:2,oppErr:true},
+];
+const AMPS=[
+  {id:'str2',label:'2-Pt Streak Bonus',score:1},{id:'str3',label:'3-Pt Streak Bonus',score:2},
+  {id:'str4',label:'4+ Streak Bonus',score:3},{id:'timeout_pt',label:'Point After Timeout',score:1},
+  {id:'press18',label:'Point at 18+ Pressure',score:2},{id:'matchpt',label:'Match Point Won',score:3},
+  {id:'comeback',label:'Comeback Point',score:2},
+];
+
+function interp(s){
+  if(s>=8) return{label:'STRONG MOMENTUM',color:'#00ff88'};
+  if(s>=4) return{label:'MODERATE MOMENTUM',color:'#88ff44'};
+  if(s>=1) return{label:'SLIGHT ADVANTAGE',color:'#ffdd00'};
+  if(s>=-3) return{label:'NEUTRAL PHASE',color:'#aaaaaa'};
+  if(s>=-7) return{label:'MOMENTUM LOSS',color:'#ff8844'};
+  return{label:'COLLAPSE RISK',color:'#ff2222'};
+}
+function mIndex(s){return Math.round(((Math.max(-20,Math.min(20,s))+20)/40)*100)}
+function streak(log,team){
+  let n=0;
+  for(let i=log.length-1;i>=0;i--){if(log[i].team===team&&!log[i].isAmp)n++;else break}
+  return n;
+}
+function psychShift(hist){
+  if(hist.length<3) return null;
+  const d=hist.slice(-5).reduce((a,h)=>a+(h.ourS-h.oppS),0);
+  if(d>=10) return{msg:'MASSIVE swing — OUR team in control',color:'#00ff88'};
+  if(d<=-10) return{msg:'CRITICAL collapse risk — intervene now',color:'#ff2222'};
+  if(d>=5) return{msg:'Positive momentum building for our team',color:'#88ff44'};
+  if(d<=-5) return{msg:'Opponent gaining psychological edge',color:'#ff8844'};
+  return null;
+}
+
+/* ── GRAPH ─────────────────────────────────────────────────────────── */
+function Graph({hist,ourTeam,oppTeam}){
+  if(hist.length<2) return(
+    <div className="empty" style={{height:155,display:'flex',alignItems:'center',justifyContent:'center'}}>
+      LOG EVENTS TO SEE GRAPH
+    </div>
+  );
+  const W=560,H=160,P=26;
+  const vals=hist.flatMap(h=>[h.ourS,h.oppS]);
+  const mn=Math.min(-5,...vals),mx=Math.max(5,...vals);
+  const rng=mx-mn||1,gw=W-P*2,gh=H-P*2;
+  const xp=i=>P+(i/(hist.length-1||1))*gw;
+  const yp=v=>P+gh-((v-mn)/rng)*gh;
+  const zero=yp(0);
+  const path=key=>{
+    let d=`M ${xp(0)} ${yp(hist[0][key])}`;
+    hist.forEach((h,i)=>{if(i>0)d+=` L ${xp(i)} ${yp(h[key])}`});
+    return d;
+  };
+  return(
+    <svg viewBox={`0 0 ${W} ${H}`} className="graph-svg">
+      <defs>
+        <linearGradient id="gO" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#00e5ff" stopOpacity="0.22"/><stop offset="100%" stopColor="#00e5ff" stopOpacity="0"/>
+        </linearGradient>
+        <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ff4444" stopOpacity="0.22"/><stop offset="100%" stopColor="#ff4444" stopOpacity="0"/>
+        </linearGradient>
+      </defs>
+      {[-8,-4,0,4,8].map(v=>{
+        const yv=yp(v);if(yv<P||yv>H-P) return null;
+        return <g key={v}>
+          <line x1={P} y1={yv} x2={W-P} y2={yv} stroke={v===0?'#2a3a5a':'#141e2e'} strokeWidth={v===0?1.5:.6} strokeDasharray={v===0?'':'4,4'}/>
+          <text x={P-3} y={yv+3} fontSize="8" fill="#2a3a6a" textAnchor="end" fontFamily="IBM Plex Mono">{v}</text>
+        </g>;
+      })}
+      <path d={`${path('ourS')} L ${xp(hist.length-1)} ${zero} L ${xp(0)} ${zero} Z`} fill="url(#gO)"/>
+      <path d={`${path('oppS')} L ${xp(hist.length-1)} ${zero} L ${xp(0)} ${zero} Z`} fill="url(#gR)"/>
+      <path d={path('ourS')} fill="none" stroke="#00e5ff" strokeWidth="2" strokeLinecap="round"/>
+      <path d={path('oppS')} fill="none" stroke="#ff4444" strokeWidth="2" strokeLinecap="round"/>
+      {hist.map((_,i)=><g key={i}>
+        <circle cx={xp(i)} cy={yp(hist[i].ourS)} r="2.5" fill="#00e5ff"/>
+        <circle cx={xp(i)} cy={yp(hist[i].oppS)} r="2.5" fill="#ff4444"/>
+      </g>)}
+      <g transform={`translate(${P},${P-14})`}>
+        <circle cx="5" cy="5" r="3.5" fill="#00e5ff"/>
+        <text x="12" y="9" fontSize="8.5" fill="#00e5ff" fontFamily="IBM Plex Mono">{ourTeam.slice(0,14)}</text>
+        <circle cx="130" cy="5" r="3.5" fill="#ff4444"/>
+        <text x="137" y="9" fontSize="8.5" fill="#ff4444" fontFamily="IBM Plex Mono">{oppTeam.slice(0,14)}</text>
+      </g>
+    </svg>
+  );
+}
+
+/* ── MAIN APP ──────────────────────────────────────────────────────── */
+function App(){
+  const sv=load();
+
+  /* Match info */
+  const [matchInfo,setMatchInfo]=useState(sv?.matchInfo||null);
+  const [showSetup,setShowSetup]=useState(!sv?.matchInfo);
+
+  /* Live state */
+  const [tab,setTab]=useState('live');
+  const [ourSc,setOurSc]=useState(sv?.ourSc||0);
+  const [oppSc,setOppSc]=useState(sv?.oppSc||0);
+  const [ourM,setOurM]=useState(sv?.ourM||0);
+  const [oppM,setOppM]=useState(sv?.oppM||0);
+  const [log,setLog]=useState(sv?.log||[]);
+  const [hist,setHist]=useState(sv?.hist||[]);
+  const [matches,setMatches]=useState(sv?.matches||[]);
+  const [expandedMatch,setExpandedMatch]=useState(null);
+  const [notifs,setNotifs]=useState([]);
+  const [side,setSide]=useState('our');
+  const [itab,setItab]=useState('events');
+  const logRef=useRef(null);
+
+  useEffect(()=>{
+    save({matchInfo,ourSc,oppSc,ourM,oppM,log,hist,matches});
+  },[matchInfo,ourSc,oppSc,ourM,oppM,log,hist,matches]);
+
+  useEffect(()=>{
+    if(logRef.current) logRef.current.scrollTop=logRef.current.scrollHeight;
+  },[log]);
+
+  const ourStrk=useMemo(()=>streak(log,'our'),[log]);
+  const oppStrk=useMemo(()=>streak(log,'opp'),[log]);
+  const shift=useMemo(()=>psychShift(hist),[hist]);
+  const ourI=interp(ourM),oppI=interp(oppM);
+  const ourIdx=mIndex(ourM),oppIdx=mIndex(oppM);
+
+  const ourTeam=matchInfo?.ourTeam||'OUR TEAM';
+  const oppTeam=matchInfo?.oppTeam||'OPPONENT';
+
+  function notify(msg,color='#00e5ff'){
+    const id=Date.now();
+    setNotifs(n=>[...n,{id,msg,color}]);
+    setTimeout(()=>setNotifs(n=>n.filter(x=>x.id!==id)),3500);
+  }
+
+  function startMatch(info){
+    setMatchInfo(info);
+    setShowSetup(false);
+    // Reset live data
+    setOurSc(0);setOppSc(0);setOurM(0);setOppM(0);setLog([]);setHist([]);
+    setSide('our');setItab('events');
+    notify('Match started: '+info.ourTeam+' vs '+info.oppTeam,'#00e5ff');
+  }
+
+  function openNewMatch(){
+    if(log.length>0){
+      if(!confirm('Start a new match? Current unsaved data will be lost.')) return;
+    }
+    setShowSetup(true);
+  }
+
+  function doEvent(ev,team,isAmp=false){
+    const now=new Date();
+    const ts=now.toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setLog(p=>[...p,{id:Date.now(),ts,event:ev.label,score:ev.score,team,isAmp}]);
+    if(isAmp){
+      setOurM(m=>{const nm=m+ev.score;setHist(h=>[...h,{ourS:nm,oppS:oppM}]);return nm});
+      notify('AMPLIFIER: '+ev.label+' (+'+ev.score+')','#ffd700');return;
+    }
+    if(team==='our'){
+      if(!ev.oppErr) setOurSc(s=>s+1);
+      else setOurSc(s=>s+1);
+      setOurM(m=>{
+        const nm=m+ev.score;
+        setHist(h=>[...h,{ourS:nm,oppS:oppM}]);
+        if(nm>=8) notify('STRONG MOMENTUM for '+ourTeam+'!','#00ff88');
+        if(nm<=-8) notify('COLLAPSE RISK — call timeout!','#ff2222');
+        return nm;
+      });
+      if(ourStrk>=2) notify(ourTeam+' on '+(ourStrk+1)+'-pt streak!','#ffd700');
+    } else {
+      if(ev.score>0) setOppSc(s=>s+1);
+      setOppM(m=>{
+        const nm=m+ev.score;
+        setHist(h=>[...h,{ourS:ourM,oppS:nm}]);
+        if(nm>=8) notify(oppTeam+' building strong momentum!','#ff4444');
+        return nm;
+      });
+      if(oppStrk>=2) notify('Opponent '+(oppStrk+1)+'-pt streak — consider timeout!','#ff8844');
+    }
+  }
+
+  function undo(){
+    setLog(p=>{
+      if(!p.length) return p;
+      const last=p[p.length-1];
+      if(last.isAmp) setOurM(m=>m-last.score);
+      else if(last.team==='our'){setOurM(m=>m-last.score);if(last.score>0)setOurSc(s=>Math.max(0,s-1))}
+      else{setOppM(m=>m-last.score);if(last.score>0)setOppSc(s=>Math.max(0,s-1))}
+      setHist(h=>h.slice(0,-1));
+      return p.slice(0,-1);
+    });
+  }
+
+  function saveMatch(){
+    setMatches(m=>[{
+      id:Date.now(),matchInfo:{...matchInfo},
+      ourSc,oppSc,ourM,oppM,
+      ourI:ourI.label,oppI:oppI.label,
+      events:log.length,hist:[...hist],log:[...log]
+    },...m]);
+    notify('Match saved!','#00ff88');
+  }
+
+  function exportTxt(){
+    const mi=matchInfo||{};
+    const lines=[
+      '════════════════════════════════════════',
+      '  MOMENTUMIQ — MATCH REPORT',
+      '════════════════════════════════════════',
+      '',
+      'Date       : '+(mi.date||new Date().toLocaleString('en-MY')),
+      'Category   : '+(mi.category||'-'),
+      'Venue      : '+(mi.venue||'-'),
+      'Format     : '+(mi.format||'-'),
+      'Set        : '+(mi.setNum||'-'),
+      'Notes      : '+(mi.notes||'-'),
+      '',
+      '──────────────────────────────────────',
+      '  '+ourTeam+' '+ourSc+' — '+oppSc+' '+oppTeam,
+      '──────────────────────────────────────',
+      '',
+      'OUR MOMENTUM  : '+(ourM>0?'+':'')+ourM+' ('+ourI.label+')',
+      'OUR INDEX     : '+ourIdx+'/100',
+      'OPP MOMENTUM  : '+(oppM>0?'+':'')+oppM+' ('+oppI.label+')',
+      'OPP INDEX     : '+oppIdx+'/100',
+      'NET EDGE      : '+(ourM-oppM>0?'+':'')+(ourM-oppM),
+      '',
+      '──────────────────────────────────────',
+      '  EVENT LOG ('+log.length+' events)',
+      '──────────────────────────────────────',
+      ...log.map(e=>'['+e.ts+'] '+(e.isAmp?'AMP':e.team.toUpperCase())+' — '+e.event+' ('+(e.score>0?'+':'')+e.score+')'),
+    ];
+    const b=new Blob([lines.join('\n')],{type:'text/plain'});
+    const u=URL.createObjectURL(b);
+    const a=document.createElement('a');a.href=u;
+    a.download='MomentumIQ_'+ourTeam+'_vs_'+oppTeam+'_'+new Date().toLocaleDateString('en-MY').replace(/\//g,'-')+'.txt';
+    a.click();URL.revokeObjectURL(u);
+  }
+
+  const coachMsg=()=>{
+    if(ourM<=-6) return'CALL TIMEOUT NOW — mental reset required.';
+    if(oppStrk>=4) return'Call timeout — break opponent rhythm.';
+    if(ourM>=8) return'Maintain pressure, sustain the momentum!';
+    if(ourStrk>=3) return'Push for amplifier — exploit this run.';
+    if(ourSc>=18||oppSc>=18) return'HIGH PRESSURE — execute set plays calmly.';
+    return'Continue tracking. Capitalize on next error.';
+  };
+
+  return <>
+    {/* SETUP MODAL */}
+    {showSetup && (
+      <SetupModal
+        onStart={startMatch}
+        onCancel={()=>setShowSetup(false)}
+        showCancel={!!matchInfo}
+        defaults={matchInfo}
+      />
+    )}
+
+    {/* NOTIFS */}
+    <div className="notif-wrap">
+      {notifs.map(n=><div key={n.id} className="notif" style={{borderLeftColor:n.color,color:n.color}}>{n.msg}</div>)}
+    </div>
+
+    {/* HEADER */}
+    <header className="hdr">
+      <div className="logo">
+        <div className="logo-hex">M</div>
+        <div className="logo-txt">MOMENTUM<span>IQ</span></div>
+      </div>
+      <div className="nav-tabs">
+        {['live','history','report'].map(t=>(
+          <button key={t} className={`ntab${tab===t?' on':''}`} onClick={()=>setTab(t)}>{t.toUpperCase()}</button>
+        ))}
+      </div>
+      <div className="hdr-right">
+        <span className="badge-live">● LIVE</span>
+        <button className="btn-new-match" onClick={openNewMatch}>+ NEW MATCH</button>
+        <button className="btn-exp" onClick={exportTxt}>⬇ EXPORT</button>
+      </div>
+    </header>
+
+    {/* MATCH INFO BAR */}
+    {matchInfo && (
+      <div className="match-info-bar">
+        <div className="mib-tag">📅 <span>{matchInfo.date}</span></div>
+        <div className="mib-tag">🏆 <span>{matchInfo.category}</span></div>
+        <div className="mib-tag">📍 <span>{matchInfo.venue}</span></div>
+        <div className="mib-tag">🏸 <span>{matchInfo.format}</span></div>
+        <div className="mib-tag">🎯 <span>{matchInfo.setNum}</span></div>
+        {matchInfo.notes && <div className="mib-tag">📝 <span>{matchInfo.notes}</span></div>}
+        <div className="mib-tag" style={{marginLeft:'auto',cursor:'pointer',color:'var(--our)'}} onClick={()=>setShowSetup(true)}>
+          ✏️ Edit Match Info
+        </div>
+      </div>
+    )}
+
+    <div className="main">
+      {tab==='live' && <>
+        {/* SCOREBOARD */}
+        <div className="scoreboard">
+          <div className="team-blk">
+            <div className="team-name-display our">{ourTeam}</div>
+            <div className="score-num our">{ourSc}</div>
+            <div className="score-btns">
+              <button className="sbtn our" onClick={()=>setOurSc(s=>Math.max(0,s-1))}>−</button>
+              <button className="sbtn our" onClick={()=>setOurSc(s=>s+1)}>+</button>
+            </div>
+          </div>
+          <div className="sep">
+            <span className="sep-dash">:</span>
+            <div className="mbar-wrap">
+              <div className="mbar-labels">
+                <span style={{color:'var(--our)'}}>{ourIdx}</span>
+                <span style={{color:'var(--dim)',fontSize:8}}>M-IDX</span>
+                <span style={{color:'var(--opp)'}}>{oppIdx}</span>
+              </div>
+              <div className="mbar-track">
+                <div className="mbar-fill our" style={{width:ourIdx/2+'%'}}/>
+                <div className="mbar-fill opp" style={{width:oppIdx/2+'%'}}/>
+              </div>
+              <div className="midx-row">
+                <span className="midx our">{ourM>0?'+':''}{ourM}</span>
+                <span className="midx opp">{oppM>0?'+':''}{oppM}</span>
+              </div>
+            </div>
+          </div>
+          <div className="team-blk">
+            <div className="team-name-display opp">{oppTeam}</div>
+            <div className="score-num opp">{oppSc}</div>
+            <div className="score-btns">
+              <button className="sbtn opp" onClick={()=>setOppSc(s=>Math.max(0,s-1))}>−</button>
+              <button className="sbtn opp" onClick={()=>setOppSc(s=>s+1)}>+</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mgrid">
+          {/* LEFT */}
+          <div className="panel">
+            <div className="ph">
+              <span className="ph-title">EVENT LOGGER</span>
+              <span style={{fontFamily:'var(--fm)',fontSize:9,color:'var(--dim)'}}>{log.length} events</span>
+            </div>
+            <div style={{padding:'8px 9px 0'}}>
+              <div className="ttog">
+                <button className={`ttbtn our${side==='our'?' on':''}`} onClick={()=>setSide('our')} title={ourTeam}>{ourTeam}</button>
+                <button className={`ttbtn opp${side==='opp'?' on':''}`} onClick={()=>setSide('opp')} title={oppTeam}>{oppTeam}</button>
+              </div>
+              <div className="itabs">
+                <div className={`itab${itab==='events'?' on':''}`} onClick={()=>setItab('events')}>EVENTS</div>
+                <div className={`itab${itab==='amps'?' on':''}`} onClick={()=>setItab('amps')}>AMPLIFIERS</div>
+              </div>
+            </div>
+            <div className="pb" style={{maxHeight:460,overflowY:'auto'}}>
+              {itab==='events' && side==='our' && <>
+                <div className="ev-sec">
+                  <div className="ev-sec-lbl">POSITIVE ACTIONS</div>
+                  <div className="ev-grid">
+                    {OUR_POS.map(ev=>(
+                      <button key={ev.id} className="ev-btn ep" onClick={()=>doEvent(ev,'our')}>
+                        <span>{ev.label}</span><span className="ev-sc">+{ev.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="ev-sec">
+                  <div className="ev-sec-lbl">NEGATIVE EVENTS</div>
+                  <div className="ev-grid">
+                    {OUR_NEG.map(ev=>(
+                      <button key={ev.id} className="ev-btn en" onClick={()=>doEvent(ev,'our')}>
+                        <span>{ev.label}</span><span className="ev-sc">{ev.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="ev-sec">
+                  <div className="ev-sec-lbl">OPPONENT ERRORS (we benefit)</div>
+                  <div className="ev-grid">
+                    {OPP_ERR.map(ev=>(
+                      <button key={ev.id} className="ev-btn og" onClick={()=>doEvent(ev,'our')}>
+                        <span>{ev.label}</span><span className="ev-sc">+{ev.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>}
+              {itab==='events' && side==='opp' && <>
+                <div className="ev-sec">
+                  <div className="ev-sec-lbl">OPPONENT POSITIVE (they gain)</div>
+                  <div className="ev-grid">
+                    {OUR_POS.map(ev=>(
+                      <button key={ev.id} className="ev-btn op" onClick={()=>doEvent({...ev,label:'OPP: '+ev.label},'opp')}>
+                        <span style={{fontSize:10}}>OPP: {ev.label}</span><span className="ev-sc">+{ev.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="ev-sec">
+                  <div className="ev-sec-lbl">OPPONENT ERRORS (they lose)</div>
+                  <div className="ev-grid">
+                    {OUR_NEG.map(ev=>(
+                      <button key={ev.id} className="ev-btn og" onClick={()=>doEvent({...ev,score:Math.abs(ev.score),label:'OPP: '+ev.label},'opp')}>
+                        <span style={{fontSize:10}}>OPP: {ev.label}</span><span className="ev-sc">{ev.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>}
+              {itab==='amps' && (
+                <div className="ev-sec">
+                  <div className="ev-sec-lbl">MOMENTUM AMPLIFIERS (our team)</div>
+                  <div className="ev-grid one">
+                    {AMPS.map(ev=>(
+                      <button key={ev.id} className="ev-btn ea" onClick={()=>doEvent(ev,'our',true)}>
+                        <span>{ev.label}</span><span className="ev-sc">+{ev.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="ctrl-row">
+              <button className="cbtn" onClick={undo}>↩ UNDO</button>
+              <button className="cbtn grn" onClick={saveMatch}>💾 SAVE</button>
+              <button className="cbtn red" onClick={openNewMatch}>🔄 NEW</button>
+            </div>
+          </div>
+
+          {/* CENTER */}
+          <div style={{display:'flex',flexDirection:'column',gap:12}}>
+            <div className="panel">
+              <div className="ph">
+                <span className="ph-title">LIVE MOMENTUM GRAPH</span>
+                <span style={{fontFamily:'var(--fm)',fontSize:9,color:'var(--dim)'}}>REAL-TIME</span>
+              </div>
+              <div style={{padding:9}}>
+                <Graph hist={hist} ourTeam={ourTeam} oppTeam={oppTeam}/>
+              </div>
+              <div className="streak-row">
+                <div className="streak-card">
+                  <div className="streak-lbl">OUR STREAK</div>
+                  <div className="streak-val our">{ourStrk}</div>
+                </div>
+                <div className="streak-card" style={{flex:2,background:'var(--surface)',display:'flex',flexDirection:'column',justifyContent:'center',padding:'6px 12px'}}>
+                  <div style={{fontFamily:'var(--fm)',fontSize:8,color:'var(--dim)',letterSpacing:2,marginBottom:3}}>MOMENTUM SCORES</div>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                    <span style={{fontFamily:'var(--fh)',fontSize:17,color:'var(--our)'}}>{ourM>0?'+':''}{ourM}</span>
+                    <span style={{fontFamily:'var(--fm)',fontSize:9,color:'var(--dim)'}}>vs</span>
+                    <span style={{fontFamily:'var(--fh)',fontSize:17,color:'var(--opp)'}}>{oppM>0?'+':''}{oppM}</span>
+                  </div>
+                </div>
+                <div className="streak-card">
+                  <div className="streak-lbl">OPP STREAK</div>
+                  <div className="streak-val opp">{oppStrk}</div>
+                </div>
+              </div>
+            </div>
+            <div className="panel">
+              <div className="ph">
+                <span className="ph-title">EVENT LOG</span>
+                <span style={{fontFamily:'var(--fm)',fontSize:9,color:'var(--dim)'}}>{log.length} entries</span>
+              </div>
+              <div className="log-wrap" ref={logRef}>
+                {!log.length && <div className="empty">NO EVENTS LOGGED YET</div>}
+                {[...log].reverse().map(e=>(
+                  <div key={e.id} className={'log-e '+(e.isAmp?'amp':e.score<0?'neg':e.team)}>
+                    <span className="log-t">{e.ts}</span>
+                    <span className="log-team" style={{color:e.isAmp?'var(--gold)':e.team==='our'?'var(--our)':'var(--opp)'}}>
+                      {e.isAmp?'AMP':e.team==='our'?ourTeam.slice(0,4).toUpperCase():oppTeam.slice(0,4).toUpperCase()}
+                    </span>
+                    <span className="log-ev">{e.event}</span>
+                    <span className="log-sc" style={{color:e.score<0?'#ff8844':e.score===0?'#888':'var(--green)'}}>
+                      {e.score>0?'+':''}{e.score}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT */}
+          <div className="panel">
+            <div className="ph"><span className="ph-title">PSYCH ANALYSIS</span></div>
+            <div className="pb">
+              <div className="pi" style={{borderLeftColor:ourI.color}}>
+                <div className="pi-lbl">{ourTeam} STATUS</div>
+                <div className="pi-val" style={{color:ourI.color}}>{ourI.label}</div>
+                <div className="ibar"><div className="iptr" style={{left:ourIdx+'%'}}/></div>
+                <div style={{textAlign:'right',fontFamily:'var(--fm)',fontSize:8,color:'var(--dim)',marginTop:3}}>INDEX {ourIdx}/100</div>
+              </div>
+              <div className="pi" style={{borderLeftColor:oppI.color}}>
+                <div className="pi-lbl">{oppTeam} STATUS</div>
+                <div className="pi-val" style={{color:oppI.color}}>{oppI.label}</div>
+                <div className="ibar"><div className="iptr" style={{left:oppIdx+'%'}}/></div>
+                <div style={{textAlign:'right',fontFamily:'var(--fm)',fontSize:8,color:'var(--dim)',marginTop:3}}>INDEX {oppIdx}/100</div>
+              </div>
+              {shift && (
+                <div className="pi" style={{borderLeftColor:shift.color}}>
+                  <div className="pi-lbl">⚡ PSYCH SHIFT DETECTED</div>
+                  <div className="pi-val" style={{color:shift.color,fontSize:12}}>{shift.msg}</div>
+                </div>
+              )}
+              <div className="pi" style={{borderLeftColor:'#2a3a5a'}}>
+                <div className="pi-lbl">PRESSURE CONTEXT</div>
+                <div className="pi-val" style={{fontSize:12,color:ourSc>=18||oppSc>=18?'var(--opp)':ourSc>=14||oppSc>=14?'var(--gold)':'var(--text)'}}>
+                  {ourSc>=18||oppSc>=18?'HIGH PRESSURE — 18+ territory':ourSc>=14||oppSc>=14?'Pressure building (14+)':ourSc>=10||oppSc>=10?'Mid-game progression':'Early game phase'}
+                </div>
+              </div>
+              <div className="pi" style={{borderLeftColor:ourStrk>=3?'var(--green)':oppStrk>=3?'var(--opp)':'#2a3a5a'}}>
+                <div className="pi-lbl">STREAK ALERT</div>
+                <div className="pi-val" style={{fontSize:12,color:ourStrk>=3?'var(--green)':oppStrk>=3?'var(--opp)':'var(--dim)'}}>
+                  {ourStrk>=4?ourTeam+' '+ourStrk+'-pt run! Add amplifier':ourStrk>=2?ourTeam+' on '+ourStrk+'-pt streak':oppStrk>=4?'Opponent '+oppStrk+'-pt — call timeout!':oppStrk>=2?'Opponent '+oppStrk+'-pt streak':'No active streak'}
+                </div>
+              </div>
+              <div className="pi" style={{borderLeftColor:'var(--gold)'}}>
+                <div className="pi-lbl">NET MOMENTUM EDGE</div>
+                <div className="pi-val" style={{color:ourM-oppM>0?'var(--green)':ourM-oppM<0?'var(--opp)':'#888'}}>
+                  {ourM-oppM>0?'+'+(ourM-oppM)+' in our favor':ourM-oppM<0?(ourM-oppM)+' opponent leads':'EVEN — neutral'}
+                </div>
+              </div>
+              <div className="pi" style={{borderLeftColor:'var(--orange)'}}>
+                <div className="pi-lbl">COACH RECOMMENDATION</div>
+                <div style={{fontFamily:'var(--fb)',fontSize:12,marginTop:4,lineHeight:1.5,color:'var(--text)'}}>{coachMsg()}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>}
+
+      {tab==='history' && (
+        <div className="panel">
+          <div className="ph">
+            <span className="ph-title">MATCH HISTORY</span>
+            <span style={{fontFamily:'var(--fm)',fontSize:9,color:'var(--dim)'}}>{matches.length} saved</span>
+          </div>
+          <div className="pb">
+            {!matches.length && <div className="empty" style={{padding:48}}>NO SAVED MATCHES<br/><span style={{fontSize:9,marginTop:6,display:'block'}}>SAVE A MATCH FROM THE LIVE VIEW</span></div>}
+            {matches.map(m=>{
+              const isOpen=expandedMatch===m.id;
+              const evList=m.log||[];
+              const mOur=m.matchInfo?.ourTeam||'Our';
+              const mOpp=m.matchInfo?.oppTeam||'Opp';
+              return (
+              <div key={m.id} className="match-card">
+                <div className="mc-head">
+                  <div>
+                    <div className="mc-title">{m.matchInfo?.ourTeam||'Our Team'} vs {m.matchInfo?.oppTeam||'Opponent'}</div>
+                    <div className="mc-meta">
+                      {m.matchInfo?.date} · {m.matchInfo?.category} · {m.matchInfo?.venue}<br/>
+                      {m.matchInfo?.format} · {m.matchInfo?.setNum} · {m.events} events
+                      {m.matchInfo?.notes && <> · 📝 {m.matchInfo.notes}</>}
+                    </div>
+                  </div>
+                  <div className="mc-score">{m.ourSc}–{m.oppSc}</div>
+                </div>
+                <div className="mc-tags">
+                  <span className="mc-tag" style={{background:'var(--our-dim)',color:'var(--our)'}}>OUR: {m.ourM>0?'+':''}{m.ourM} · {m.ourI}</span>
+                  <span className="mc-tag" style={{background:'var(--opp-dim)',color:'var(--opp)'}}>OPP: {m.oppM>0?'+':''}{m.oppM} · {m.oppI}</span>
+                </div>
+                <button
+                  onClick={()=>setExpandedMatch(isOpen?null:m.id)}
+                  style={{marginTop:10,width:'100%',padding:'8px 12px',background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:4,color:'var(--our)',fontFamily:'var(--fm)',fontSize:10,letterSpacing:2,cursor:'pointer'}}>
+                  {isOpen?'▲ HIDE EVENTS':'▼ VIEW '+evList.length+' EVENTS'}
+                </button>
+                {isOpen && (
+                  <div style={{marginTop:10,padding:10,background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:4,maxHeight:260,overflowY:'auto'}}>
+                    {!evList.length && <div className="empty" style={{padding:20}}>No events logged</div>}
+                    {evList.map(e=>(
+                      <div key={e.id} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'5px 0',borderBottom:'1px dashed var(--border)',fontFamily:'var(--fb)',fontSize:12}}>
+                        <span style={{color:'var(--text)',flex:1}}>
+                          <span style={{color:'var(--dim)',fontFamily:'var(--fm)',fontSize:10,marginRight:6}}>[{e.ts}]</span>
+                          <span style={{color:e.isAmp?'var(--gold)':e.team==='our'?'var(--our)':'var(--opp)',fontWeight:600,marginRight:6}}>
+                            {e.isAmp?'AMP':e.team==='our'?mOur:mOpp}
+                          </span>
+                          — {e.event}
+                        </span>
+                        <span style={{color:e.score<0?'var(--opp)':'var(--green)',fontWeight:700,fontFamily:'var(--fm)',fontSize:11}}>
+                          {e.score>0?'+':''}{e.score}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              );
+            })}
+          </div>
+          {matches.length>0 && (
+            <div className="ctrl-row">
+              <button className="cbtn red" onClick={()=>{if(confirm('Clear all history?'))setMatches([])}}>🗑 CLEAR ALL HISTORY</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab==='report' && (
+        <div className="panel">
+          <div className="ph">
+            <span className="ph-title">MATCH REPORT</span>
+            <button className="btn-exp" onClick={exportTxt}>⬇ EXPORT TXT</button>
+          </div>
+          <div className="rep-sec">
+            <div className="rep-title">CURRENT MATCH SUMMARY</div>
+            {matchInfo && (
+              <div className="rep-blk">
+                <h4>MATCH INFO</h4>
+                <div className="rep-stat"><span>Date</span><span>{matchInfo.date}</span></div>
+                <div className="rep-stat"><span>Category</span><span>{matchInfo.category}</span></div>
+                <div className="rep-stat"><span>Venue</span><span>{matchInfo.venue}</span></div>
+                <div className="rep-stat"><span>Format</span><span>{matchInfo.format}</span></div>
+                <div className="rep-stat"><span>Set</span><span>{matchInfo.setNum}</span></div>
+                {matchInfo.notes && <div className="rep-stat"><span>Notes</span><span>{matchInfo.notes}</span></div>}
+              </div>
+            )}
+            <div className="rep-blk">
+              <h4>SCORELINE</h4>
+              <div className="rep-stat"><span>Our Team</span><span style={{color:'var(--our)'}}>{ourTeam}</span></div>
+              <div className="rep-stat"><span>Opponent</span><span style={{color:'var(--opp)'}}>{oppTeam}</span></div>
+              <div className="rep-stat"><span>Score</span><span>{ourSc} — {oppSc}</span></div>
+              <div className="rep-stat"><span>Events Logged</span><span>{log.length}</span></div>
+            </div>
+            <div className="rep-blk">
+              <h4>MOMENTUM ANALYSIS</h4>
+              <div className="rep-stat"><span>Our Momentum</span><span style={{color:ourI.color}}>{ourM>0?'+':''}{ourM} ({ourI.label})</span></div>
+              <div className="rep-stat"><span>Our Index</span><span>{ourIdx}/100</span></div>
+              <div className="rep-stat"><span>Opp Momentum</span><span style={{color:oppI.color}}>{oppM>0?'+':''}{oppM} ({oppI.label})</span></div>
+              <div className="rep-stat"><span>Opp Index</span><span>{oppIdx}/100</span></div>
+              <div className="rep-stat"><span>Net Edge</span><span style={{color:ourM-oppM>0?'var(--green)':'var(--opp)'}}>{ourM-oppM>0?'+':''}{ourM-oppM}</span></div>
+            </div>
+            <div className="rep-blk">
+              <h4>MOMENTUM GRAPH</h4>
+              <Graph hist={hist} ourTeam={ourTeam} oppTeam={oppTeam}/>
+            </div>
+            <div className="rep-blk">
+              <h4>PSYCHOLOGICAL INTERPRETATION</h4>
+              <div className="rep-interp">
+                {ourM>=8?ourTeam+' is at peak psychological momentum. Strong confidence and high impact in every action. Maintain tactical approach — do not disrupt the flow.':
+                 ourM>=4?ourTeam+' holds a moderate momentum advantage. Build progressively, capitalize on opponent errors.':
+                 ourM<=-8?ourTeam+' is in a critical psychological state. Collapse risk is elevated. Immediate timeout and mental reset is strongly recommended.':
+                 ourM<=-4?ourTeam+' is experiencing momentum loss. Hesitation may appear in decision-making. Consider a tactical timeout.':
+                 'Momentum is neutral. Both teams are evenly matched psychologically. The next 2–3 points will define the momentum direction of this set.'}
+              </div>
+            </div>
+            <div className="rep-blk">
+              <h4>FULL EVENT LOG</h4>
+              <div style={{maxHeight:200,overflowY:'auto'}}>
+                {!log.length && <div className="empty">No events logged</div>}
+                {log.map(e=>(
+                  <div key={e.id} className="rep-stat">
+                    <span>[{e.ts}] {e.isAmp?'AMP':e.team==='our'?ourTeam:oppTeam} — {e.event}</span>
+                    <span style={{color:e.score<0?'var(--opp)':'var(--green)'}}>{e.score>0?'+':''}{e.score}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  </>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
